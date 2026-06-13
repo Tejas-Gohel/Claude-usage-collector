@@ -35,6 +35,17 @@ Everything runs on your machine. **No API keys, no telemetry, nothing leaves you
 
 ## Screenshots
 
+**Skill coaching** — every skill you use gets an efficiency score based on whether the turns *after* it ran
+were corrections (skill got it wrong) or enhancements (new asks, not counted against it). Weak skills get a
+one-click **✦ Improve** button:
+
+![Skill efficiency scoring](docs/skill-efficiency.png)
+
+**✦ Improve** opens a ready-to-paste prompt — it explains *why* the skill scored low and generates a fix
+that **preserves the skill's original intent** *(skill names blurred/redacted in these screenshots)*:
+
+![Improve a skill — popup](docs/skill-improve.png)
+
 **Light theme:**
 
 ![Overview in light theme](docs/overview-light.png)
