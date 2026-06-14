@@ -1,10 +1,11 @@
-import type { MessageEvent, PromptEvent, ToolResultEvent, SkillEvent, AgentEvent } from "./types.js";
+import type { MessageEvent, PromptEvent, ToolResultEvent, ToolCallEvent, SkillEvent, AgentEvent } from "./types.js";
 import { rateFor } from "./pricing.js";
 
 export interface Dataset {
   events: MessageEvent[];
   prompts: PromptEvent[];
   toolResults: ToolResultEvent[];
+  toolCalls: ToolCallEvent[];
   skills: SkillEvent[];
   agents: AgentEvent[];
   sessionTitles: Map<string, string | null>;
@@ -304,6 +305,50 @@ export function buildSessions(ds: Dataset) {
       durationMs: a.start === Infinity ? 0 : a.end - a.start,
     }))
     .sort((a, b) => b.start - a.start);
+}
+
+const WEEK_MS = 7 * 86_400_000;
+
+// Epoch of the most recent weekly-reset boundary (weekday @ hour, local) at or before `ts`.
+function resetBefore(ts: number, weekday: number, hour: number): number {
+  const d = new Date(ts);
+  d.setHours(hour, 0, 0, 0);
+  const diff = (d.getDay() - weekday + 7) % 7;
+  d.setDate(d.getDate() - diff);
+  if (d.getTime() > ts) d.setDate(d.getDate() - 7);
+  return d.getTime();
+}
+
+// Weekly-window usage vs a configurable limit, plus the historical peak week (fallback reference).
+export function buildWeekly(
+  ds: Dataset,
+  cfg: { weeklyLimitUsd: number; weekResetWeekday: number; weekResetHour: number },
+  now: number,
+) {
+  const wd = cfg.weekResetWeekday ?? 1;
+  const hr = cfg.weekResetHour ?? 0;
+  const windowStart = resetBefore(now, wd, hr);
+  const windowEnd = windowStart + WEEK_MS;
+
+  const buckets = new Map<number, number>();
+  let used = 0;
+  for (const e of ds.events) {
+    if (!e.ts) continue;
+    if (e.ts >= windowStart && e.ts <= now) used += e.cost;
+    const b = resetBefore(e.ts, wd, hr);
+    buckets.set(b, (buckets.get(b) ?? 0) + e.cost);
+  }
+  const peak = buckets.size ? Math.max(...buckets.values()) : 0;
+  const limit = cfg.weeklyLimitUsd || 0;
+  return {
+    used: round(used),
+    limit: round(limit),
+    peak: round(peak),
+    windowStart,
+    windowEnd,
+    resetsInMs: windowEnd - now,
+    configured: limit > 0,
+  };
 }
 
 const round = (n: number, dp = 2) => Math.round(n * 10 ** dp) / 10 ** dp;

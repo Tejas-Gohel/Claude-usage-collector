@@ -52,6 +52,34 @@ export interface Me {
   planPriceUsd: number;
 }
 
+export interface Leak {
+  key: string;
+  title: string;
+  severity: "high" | "med" | "low";
+  count: number;
+  detail: string;
+  wastedTokens: number;
+  wastedUsd: number;
+  fix: string;
+}
+
+export interface Waste {
+  headline: { totalCost: number; recoverableUsd: number; recoverablePct: number; toolCalls: number; totalTokens: number };
+  allocation: { input: number; output: number; cacheRead: number; cacheCreate: number };
+  leaks: Leak[];
+  topSinks: { name: string; tokens: number; calls: number }[];
+}
+
+export interface Weekly {
+  used: number;
+  limit: number;
+  peak: number;
+  windowStart: number;
+  windowEnd: number;
+  resetsInMs: number;
+  configured: boolean;
+}
+
 export interface SkillStat {
   name: string;
   description: string;

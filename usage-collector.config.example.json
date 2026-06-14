@@ -2,5 +2,8 @@
   "name": "Your Name",
   "email": "you@example.com",
   "plan": "Claude Max",
-  "planPriceUsd": 100
+  "planPriceUsd": 100,
+  "weeklyLimitUsd": 0,
+  "weekResetWeekday": 1,
+  "weekResetHour": 0
 }

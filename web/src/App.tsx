@@ -1,15 +1,17 @@
 import { useEffect, useState } from "react";
-import type { Overview, ProjectInfo, SessionRow, Me, Toolkit as ToolkitData, ReviewResponse } from "./types.js";
+import type { Overview, ProjectInfo, SessionRow, Me, Toolkit as ToolkitData, ReviewResponse, Weekly } from "./types.js";
 import { getJSON, usd, compact, pct } from "./lib.js";
 import { Stat } from "./components/ui.js";
+import { WeeklyUsage } from "./components/WeeklyUsage.js";
 import { Efficiency } from "./components/Efficiency.js";
 import { DailySpend, ModelBreakdown, ToolUsage, ProjectBreakdown, Heatmap } from "./components/Charts.js";
 import { Sessions } from "./components/Sessions.js";
 import { Toolkit } from "./components/Toolkit.js";
 import { AIManager } from "./components/AIManager.js";
+import { TokenEconomy } from "./components/TokenEconomy.js";
 import { useTheme } from "./theme.js";
 
-type Tab = "overview" | "toolkit";
+type Tab = "overview" | "toolkit" | "economy";
 
 export default function App() {
   const { theme, toggle } = useTheme();
@@ -19,8 +21,10 @@ export default function App() {
   const [overview, setOverview] = useState<Overview | null>(null);
   const [sessions, setSessions] = useState<SessionRow[]>([]);
   const [toolkit, setToolkit] = useState<ToolkitData | null>(null);
+  const [waste, setWaste] = useState<import("./types.js").Waste | null>(null);
   const [me, setMe] = useState<Me | null>(null);
   const [review, setReview] = useState<ReviewResponse | null>(null);
+  const [weekly, setWeekly] = useState<Weekly | null>(null);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState<string | null>(null);
 
@@ -28,6 +32,7 @@ export default function App() {
     getJSON<ProjectInfo[]>("/api/projects").then(setProjects).catch((e) => setErr(String(e)));
     getJSON<Me>("/api/me").then(setMe).catch(() => {});
     getJSON<ReviewResponse>("/api/review").then(setReview).catch(() => {});
+    getJSON<Weekly>("/api/weekly").then(setWeekly).catch(() => {});
   }, []);
 
   function loadFor(p: string) {
@@ -37,11 +42,13 @@ export default function App() {
       getJSON<Overview>(`/api/overview?project=${encodeURIComponent(p)}`),
       getJSON<SessionRow[]>(`/api/sessions?project=${encodeURIComponent(p)}`),
       getJSON<ToolkitData>(`/api/toolkit?project=${encodeURIComponent(p)}`),
+      getJSON<import("./types.js").Waste>(`/api/waste?project=${encodeURIComponent(p)}`),
     ])
-      .then(([o, s, t]) => {
+      .then(([o, s, t, wst]) => {
         setOverview(o);
         setSessions(s);
         setToolkit(t);
+        setWaste(wst);
       })
       .catch((e) => setErr(String(e)))
       .finally(() => setLoading(false));
@@ -56,6 +63,7 @@ export default function App() {
     await loadFor(project);
     getJSON<ProjectInfo[]>("/api/projects").then(setProjects).catch(() => {});
     getJSON<ReviewResponse>("/api/review").then(setReview).catch(() => {});
+    getJSON<Weekly>("/api/weekly").then(setWeekly).catch(() => {});
   }
 
   const h = overview?.headline;
@@ -122,7 +130,7 @@ export default function App() {
       </header>
 
       <nav className="mb-5 flex gap-1 border-b border-fg/10">
-        {([["overview", "Overview"], ["toolkit", "Skills & AI Manager"]] as const).map(([k, label]) => (
+        {([["overview", "Overview"], ["economy", "Token Economy"], ["toolkit", "Skills & AI Manager"]] as const).map(([k, label]) => (
           <button
             key={k}
             onClick={() => setTab(k)}
@@ -147,6 +155,7 @@ export default function App() {
         <div className={`space-y-4 transition-opacity ${loading ? "opacity-50" : ""}`}>
           {tab === "overview" && (
             <>
+              {weekly && <WeeklyUsage w={weekly} />}
               <section className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-6">
                 <Stat label="Total spend" value={usd(h.totalCost)} accent="text-accent" sub={`${h.sessions} sessions`} help="Estimated USD across the sessions in view, from public per-token rates. NOT your bill — you're on a flat subscription. Treat it as retail value of compute consumed." />
                 <Stat label="Avg / session" value={usd(h.avgCostPerSession)} help="Total estimated value divided by the number of sessions in view." />
@@ -169,6 +178,8 @@ export default function App() {
               <Sessions rows={sessions} />
             </>
           )}
+
+          {tab === "economy" && waste && <TokenEconomy w={waste} />}
 
           {tab === "toolkit" && (
             <>

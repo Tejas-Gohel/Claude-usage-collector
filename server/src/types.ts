@@ -51,6 +51,17 @@ export interface AgentEvent {
   agent: string;
 }
 
+// A tool call joined with the size of its result — the basis for token-waste analysis.
+export interface ToolCallEvent {
+  sessionId: string;
+  project: string;
+  ts: number;
+  name: string;
+  fileKey: string; // file_path/path for file tools, else ""
+  resultTokens: number; // ~tokens of the tool_result content (chars / 4)
+  isError: boolean;
+}
+
 export interface SessionMeta {
   sessionId: string;
   project: string;
@@ -63,6 +74,7 @@ export interface ParsedProject {
   events: MessageEvent[];
   prompts: PromptEvent[];
   toolResults: ToolResultEvent[];
+  toolCalls: ToolCallEvent[];
   skills: SkillEvent[];
   agents: AgentEvent[];
   sessions: Map<string, SessionMeta>;

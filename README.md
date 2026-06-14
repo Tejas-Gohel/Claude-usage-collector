@@ -19,6 +19,9 @@ Everything runs on your machine. **No API keys, no telemetry, nothing leaves you
 
 - 📊 **Cost & token analytics** — estimated spend over time, by model, by project, with cache-efficiency
   breakdown. (Estimates are API-equivalent value — see [Cost is an estimate](#cost-is-an-estimate).)
+- 💸 **Token Economy** — finds where tokens are wasted (premium model on trivial turns, re-read files, oversized
+  tool/MCP payloads, failed calls, pasted context), estimates the recoverable spend, and tells you what to change.
+- ⏳ **Weekly usage gauge** — a progress bar + live reset countdown for your weekly window.
 - 🎯 **Efficiency score** — a transparent blend of cache reuse, tool reliability, and prompt specificity.
 - 🧰 **Skills & agents intelligence** — what's installed vs. what you actually use, with a per-skill
   efficiency score derived from how often the turns *after* a skill ran were corrections vs. enhancements.
@@ -34,6 +37,10 @@ Everything runs on your machine. **No API keys, no telemetry, nothing leaves you
 ---
 
 ## Screenshots
+
+**Token Economy** — where tokens are wasted, the recoverable spend, and a fix for each leak *(internal tool names blurred)*:
+
+![Token Economy tab](docs/token-economy.png)
 
 **Skill coaching** — every skill you use gets an efficiency score based on whether the turns *after* it ran
 were corrections (skill got it wrong) or enhancements (new asks, not counted against it). Weak skills get a

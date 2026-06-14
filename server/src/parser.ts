@@ -26,12 +26,15 @@ export async function parseFolder(rootDir: string, folder: string): Promise<Pars
     events: [],
     prompts: [],
     toolResults: [],
+    toolCalls: [],
     skills: [],
     agents: [],
     sessions: new Map(),
   };
   const seen = new Set<string>(); // msg.id:requestId — counts usage/cost once per message
   const seenTool = new Set<string>(); // tool_use.id — counts each tool call once across re-logs
+  const seenResult = new Set<string>(); // tool_use_id — counts each tool_result once
+  const pendingTool = new Map<string, { sessionId: string; ts: number; name: string; fileKey: string }>();
   const msgMap = new Map<string, MessageEvent>(); // one merged event per message
 
   let files: string[] = [];
@@ -122,6 +125,15 @@ export async function parseFolder(rootDir: string, folder: string): Promise<Pars
           if (tid && seenTool.has(tid)) continue;
           if (tid) seenTool.add(tid);
           if (ev) ev.tools.push(c.name);
+          const inp = c.input ?? {};
+          if (tid) {
+            pendingTool.set(tid, {
+              sessionId,
+              ts,
+              name: c.name,
+              fileKey: inp.file_path || inp.path || "",
+            });
+          }
           if (c.name === "Skill" && c.input?.skill) {
             out.skills.push({ sessionId, project: folder, ts, skill: String(c.input.skill) });
           } else if ((c.name === "Agent" || c.name === "Task") && c.input) {
@@ -151,11 +163,29 @@ export async function parseFolder(rootDir: string, folder: string): Promise<Pars
         } else if (Array.isArray(content)) {
           for (const item of content) {
             if (item?.type === "tool_result") {
-              out.toolResults.push({
-                sessionId,
-                project: folder,
-                isError: item.is_error === true,
-              });
+              const isError = item.is_error === true;
+              out.toolResults.push({ sessionId, project: folder, isError });
+              const tid = item.tool_use_id;
+              if (tid && !seenResult.has(tid)) {
+                seenResult.add(tid);
+                const c = item.content;
+                const chars =
+                  typeof c === "string"
+                    ? c.length
+                    : Array.isArray(c)
+                      ? c.reduce((s: number, x: any) => s + (typeof x?.text === "string" ? x.text.length : 0), 0)
+                      : 0;
+                const pend = pendingTool.get(tid);
+                out.toolCalls.push({
+                  sessionId: pend?.sessionId ?? sessionId,
+                  project: folder,
+                  ts: pend?.ts ?? 0,
+                  name: pend?.name ?? "unknown",
+                  fileKey: pend?.fileKey ?? "",
+                  resultTokens: Math.round(chars / 4),
+                  isError,
+                });
+              }
             }
           }
         }

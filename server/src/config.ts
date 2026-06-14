@@ -11,6 +11,9 @@ export interface AppConfig {
   email: string;
   plan: string;
   planPriceUsd: number;
+  weeklyLimitUsd: number; // weekly allowance in estimated-$ (0 = not set; bar falls back to busiest week)
+  weekResetWeekday: number; // 0=Sun .. 6=Sat — when your weekly window resets
+  weekResetHour: number; // local hour of the reset
 }
 
 const DEFAULT: AppConfig = {
@@ -18,6 +21,9 @@ const DEFAULT: AppConfig = {
   email: "",
   plan: "Claude (subscription)",
   planPriceUsd: 100,
+  weeklyLimitUsd: 0,
+  weekResetWeekday: 1, // Monday
+  weekResetHour: 0,
 };
 
 export function getConfig(): AppConfig {

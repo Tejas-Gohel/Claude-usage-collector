@@ -57,6 +57,7 @@ export async function getDataset(project: string | "all"): Promise<Dataset> {
     events: [],
     prompts: [],
     toolResults: [],
+    toolCalls: [],
     skills: [],
     agents: [],
     sessionTitles: new Map(),
@@ -73,6 +74,7 @@ export async function getDataset(project: string | "all"): Promise<Dataset> {
     ds.events.push(...p.events);
     ds.prompts.push(...p.prompts);
     ds.toolResults.push(...p.toolResults);
+    ds.toolCalls.push(...p.toolCalls);
     ds.skills.push(...p.skills);
     ds.agents.push(...p.agents);
     // Prefer the real cwd recorded in a transcript over the lossy folder-name decode.
