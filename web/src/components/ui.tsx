@@ -38,7 +38,7 @@ export function HelpTip({ text }: { text: string }) {
   );
 }
 
-export function CardTitle({ children, hint, help }: { children: ReactNode; hint?: string; help?: string }) {
+export function CardTitle({ children, hint, help }: { children: ReactNode; hint?: ReactNode; help?: string }) {
   return (
     <div className="mb-4 flex items-baseline justify-between gap-2">
       <h3 className="flex items-center gap-1.5 text-sm font-semibold tracking-wide text-fg/80">

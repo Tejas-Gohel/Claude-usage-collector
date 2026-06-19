@@ -6,3 +6,5 @@ dist/
 # Personal / generated (each user has their own)
 usage-collector.config.json
 ai-manager-review.json
+scripts/refresh-history.jsonl
+scripts/refresh-events.json

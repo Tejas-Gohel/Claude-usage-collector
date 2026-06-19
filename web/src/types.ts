@@ -139,11 +139,19 @@ export interface Review {
   overall: { grade: string; summary: string; focusThisWeek: string[] };
 }
 
+export interface RefreshDay {
+  date: string; // YYYY-MM-DD (local)
+  status: "ok" | "failed" | "skipped";
+  reason: string;
+  ts?: string;
+}
+
 export interface ReviewResponse {
   review: Review | null;
   ageDays: number | null;
   stale: boolean;
   generatedAt: string | null;
+  history?: RefreshDay[];
 }
 
 export interface SessionRow {

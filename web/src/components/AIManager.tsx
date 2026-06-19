@@ -1,5 +1,76 @@
-import type { ReviewResponse } from "../types.js";
+import { useState } from "react";
+import type { RefreshDay, ReviewResponse } from "../types.js";
 import { Card, CardTitle } from "./ui.js";
+
+const STATUS_META: Record<RefreshDay["status"], { icon: string; label: string; cls: string }> = {
+  ok: { icon: "✅", label: "Updated", cls: "text-good" },
+  failed: { icon: "⚠️", label: "Failed", cls: "text-warn" },
+  skipped: { icon: "⛔", label: "Didn't run", cls: "text-warn" },
+};
+
+const fmtDay = (d: string) =>
+  new Date(`${d}T00:00:00`).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+
+// "reviewed X days ago" badge. Turns amber and exposes a per-day history popover whenever a
+// recent refresh failed or was skipped — so a silently-missed scheduled run is visible, not invisible.
+function RefreshBadge({ ageLabel, history }: { ageLabel: string; history: RefreshDay[] }) {
+  const [open, setOpen] = useState(false);
+  const problems = history.filter((h) => h.status !== "ok").length;
+  const alert = problems > 0;
+
+  return (
+    <span className="relative inline-flex items-center gap-1 align-middle">
+      <button
+        type="button"
+        aria-label={alert ? `Refresh history — ${problems} day(s) didn't update` : "Refresh history"}
+        className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-violet-400 ${
+          alert
+            ? "border border-amber-500/40 bg-amber-500/10 text-warn hover:bg-amber-500/20"
+            : "text-fg/56 hover:text-fg/80"
+        }`}
+        onMouseEnter={() => setOpen(true)}
+        onMouseLeave={() => setOpen(false)}
+        onFocus={() => setOpen(true)}
+        onBlur={() => setOpen(false)}
+        onClick={(e) => {
+          e.preventDefault();
+          setOpen((v) => !v);
+        }}
+      >
+        {alert && <span aria-hidden>⚠️</span>}
+        <span>reviewed {ageLabel}</span>
+        {history.length > 0 && <span className="text-fg/40">▾</span>}
+      </button>
+      {open && history.length > 0 && (
+        <span
+          role="tooltip"
+          className="absolute right-0 top-7 z-50 w-72 rounded-lg border border-fg/15 bg-panel p-2 text-left shadow-xl"
+        >
+          <span className="mb-1 block px-1 text-[10px] font-semibold uppercase tracking-wider text-fg/50">
+            Refresh history
+          </span>
+          <span className="block max-h-64 overflow-y-auto">
+            {history.map((h) => {
+              const m = STATUS_META[h.status];
+              return (
+                <span key={h.date} className="flex gap-2 rounded px-1 py-1 hover:bg-fg/5">
+                  <span aria-hidden className="mt-0.5">{m.icon}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-baseline justify-between gap-2">
+                      <span className="text-xs font-medium text-fg/80">{fmtDay(h.date)}</span>
+                      <span className={`text-[10px] font-semibold uppercase tracking-wider ${m.cls}`}>{m.label}</span>
+                    </span>
+                    {h.reason && <span className="mt-0.5 block text-[11px] leading-snug text-fg/55">{h.reason}</span>}
+                  </span>
+                </span>
+              );
+            })}
+          </span>
+        </span>
+      )}
+    </span>
+  );
+}
 
 export function AIManager({ data }: { data: ReviewResponse | null }) {
   if (!data?.review) {
@@ -19,13 +90,14 @@ export function AIManager({ data }: { data: ReviewResponse | null }) {
   const r = data.review;
   const age = data.ageDays;
   const ageLabel =
-    age === null ? "" : age < 1 ? "today" : age < 2 ? "yesterday" : `${Math.floor(age)} days ago`;
+    age === null ? "never" : age < 1 ? "today" : age < 2 ? "yesterday" : `${Math.floor(age)} days ago`;
+  const history = data.history ?? [];
 
   return (
     <Card className="border-violet-500/20 bg-gradient-to-br from-violet-500/[0.06] to-transparent">
       <CardTitle
-        hint={`reviewed ${ageLabel}`}
-        help="Your AI manager's take, judged against current Anthropic skill-authoring standards. Generated periodically by Claude Code and rendered here. The server only reports how stale it is — refresh it on a daily schedule for a living view."
+        hint={<RefreshBadge ageLabel={ageLabel} history={history} />}
+        help="Your AI manager's take, judged against current Anthropic skill-authoring standards. Generated periodically by Claude Code and rendered here. The server only reports how stale it is — refresh it on a daily schedule for a living view. Hover the badge for a per-day history of why each refresh did or didn't run."
       >
         🧭 AI Manager Review
       </CardTitle>

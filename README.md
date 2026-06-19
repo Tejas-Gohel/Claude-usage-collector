@@ -72,9 +72,35 @@ that **preserves the skill's original intent** *(skill names blurred/redacted in
 git clone <your-repo-url> usage-collector
 cd usage-collector
 npm install
-cp usage-collector.config.example.json usage-collector.config.json   # then edit name/plan
+cp usage-collector.config.example.json usage-collector.config.json
 npm run build
 ```
+
+#### Set your identity (one step)
+
+The top bar shows your name from `usage-collector.config.json`. It's git-ignored and per-user, so
+**everyone who clones the repo sets their own** — otherwise it shows the template's `"Your Name"`.
+Auto-fill it from your git identity (falls back to your OS username):
+
+**PowerShell (Windows):**
+```powershell
+$name  = (git config user.name);  if (-not $name)  { $name  = $env:USERNAME }
+$email = (git config user.email); if (-not $email) { $email = "" }
+$cfg = Get-Content -Raw usage-collector.config.example.json | ConvertFrom-Json
+$cfg.name = $name; $cfg.email = $email
+$cfg | ConvertTo-Json | Set-Content -Encoding utf8 usage-collector.config.json
+```
+
+**Bash (macOS/Linux, needs `jq`):**
+```bash
+name="$(git config user.name || echo "$USER")"
+email="$(git config user.email || echo "")"
+jq --arg n "$name" --arg e "$email" '.name=$n | .email=$e' \
+  usage-collector.config.example.json > usage-collector.config.json
+```
+
+Or just open `usage-collector.config.json` and edit `name`/`email`/`plan` by hand. Restart the
+service afterward so the change is picked up.
 
 Then choose how to run it:
 
